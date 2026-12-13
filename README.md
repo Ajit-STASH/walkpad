@@ -5,6 +5,8 @@ speed from your phone over Bluetooth, with no app account and no sign-in.
 
 ## Use it
 
+**Link:** https://ajit-stash.github.io/walkpad/
+
 - **iPhone:** install the free **Bluefy** browser from the App Store, open the Walkpad link in it, tap
   **Connect to walking pad**, and pick your pad. (Safari and Chrome on iPhone cannot use Bluetooth devices.)
 - **Mac / Android:** open the link in Chrome.
