@@ -1,12 +1,12 @@
 # Walkpad — a private web remote for a PitPat-family walking pad
 
-Approved by Ajit, 2026-12-13.
+Approved 2026-12-13.
 
 ## Intent
 
-Ajit lost the remote for his DeerRun Q2 walking pad. The maker's app (PitPat) wants an account and personal
-data. He wants a remote he controls from his iPhone with no sign-in, no account and nothing leaving the phone,
-that he can share with others by sending a link.
+The owner lost the remote for a DeerRun Q2 walking pad. The maker's app (PitPat) wants an account and personal
+data. They want a remote they control from their iPhone with no sign-in, no account and nothing leaving the phone,
+that they can share with others by sending a link.
 
 ## Goals
 
@@ -63,7 +63,7 @@ Sources: qdomyos-zwift `deerruntreadmill.cpp`, KeiranY/PitPat-WebBT (Unlicense),
 - Stores only last speed in `localStorage`.
 - Diagnostics drawer: detected variant, raw hex of recent packets, "Copy log" — so a failed first test can be
   diagnosed from one paste.
-- Hosted on GitHub Pages (publishing waits for Ajit's go-ahead).
+- Hosted on GitHub Pages (approved 2026-12-13).
 
 ## Left to the builder
 
