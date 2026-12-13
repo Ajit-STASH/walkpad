@@ -108,3 +108,11 @@ test('parseStatus drops implausible values', () => {
   assert.equal('distanceKm' in s, false);
   assert.equal('steps' in s, false);
 });
+
+test('parseStatus ignores long packets that are not status frames', () => {
+  const p = payload({ speed: 3000, flags: 0x08 });
+  p[0] = 0x00;
+  assert.equal(parseStatus(p), null);
+  p[0] = 0x68; // seen in azmke's sample frame
+  assert.equal(parseStatus(p).speed, 3);
+});

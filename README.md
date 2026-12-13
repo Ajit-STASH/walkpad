@@ -22,8 +22,10 @@ tap **Copy log** in Diagnostics and send the text to whoever looks after this pa
 
 ## Safety
 
-The pad stops by itself if it stops hearing from the page (closing the app, phone locking, walking out of range).
-Keep the pad's own stop/safety key in reach as you would with the remote.
+- **Stop** has priority over everything and is re-sent until the pad reports it has stopped.
+- **Disconnect** sends Stop first. Leaving the page tries to send Stop too.
+- These pads are reported to stop by themselves when they stop hearing from the controller (phone locks, out of
+  range). **That is not yet tested on the DeerRun Q2**, so keep the pad's own stop/safety key in reach.
 
 ## Develop
 

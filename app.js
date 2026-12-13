@@ -16,6 +16,9 @@ let localKm = 0;
 let lastSpeed = 0;
 let lastTick = 0;
 let clock = null;
+let wantMoving = false; // what the user asked for; decides whether speed taps are sent
+let walkEnded = true;   // next Start begins a fresh walk
+let connecting = false;
 
 const controls = [$('slower'), $('faster'), $('start'), $('pause'), $('stop'),
   ...document.querySelectorAll('.presets button')];
@@ -58,7 +61,7 @@ function setTarget(kmh, sendNow = true) {
   target = clampSpeed(kmh);
   localStorage.setItem(STORE_KEY, String(target));
   renderTarget();
-  if (sendNow && (state === 'running' || state === 'starting')) pad.send('set', target);
+  if (sendNow && wantMoving) pad.send('set', target);
 }
 
 // Client-side fallback for time and distance when the pad does not report them.
@@ -104,6 +107,8 @@ pad.addEventListener('status', (e) => {
 
 pad.addEventListener('disconnected', (e) => {
   stopClock();
+  wantMoving = false;
+  walkEnded = true;
   state = 'stopped';
   setConnectedUI(false);
   setStatus(e.detail || 'Disconnected', 'bad');
@@ -111,7 +116,9 @@ pad.addEventListener('disconnected', (e) => {
 });
 
 async function connect(acceptAll) {
-  if (pad.connected) { pad.disconnect(); return; }
+  if (connecting) return;
+  if (pad.connected) { await pad.disconnect(); return; }
+  connecting = true;
   setStatus('Connecting…');
   try {
     await pad.connect(acceptAll);
@@ -122,7 +129,17 @@ async function connect(acceptAll) {
     const cancelled = err?.name === 'NotFoundError';
     setStatus(cancelled ? 'Not connected' : 'Could not connect', cancelled ? '' : 'bad');
     log(`Connect failed: ${err?.name ?? ''} ${err?.message ?? err}`);
+  } finally {
+    connecting = false;
   }
+}
+
+function resetWalk() {
+  localSeconds = 0; localKm = 0;
+  padReportsTime = false; padReportsDistance = false;
+  $('time').textContent = '0:00';
+  $('distance').textContent = '0.00';
+  $('steps').textContent = '–';
 }
 
 $('connect').addEventListener('click', () => connect(false));
@@ -138,13 +155,22 @@ function setLocalState(s) {
   setStatus(`Connected · ${s}`, 'ok');
 }
 $('start').addEventListener('click', () => {
-  if (state === 'stopped') { localSeconds = 0; localKm = 0; }
+  if (walkEnded) resetWalk();
+  walkEnded = false;
+  wantMoving = true;
   pad.send('start', target || MIN_KMH);
   lastSpeed = target;
   setLocalState('running');
 });
-$('pause').addEventListener('click', () => { pad.send('pause'); setLocalState('paused'); });
-$('stop').addEventListener('click', () => { pad.send('stop'); setLocalState('stopped'); });
+$('pause').addEventListener('click', () => { wantMoving = false; pad.send('pause'); setLocalState('paused'); });
+$('stop').addEventListener('click', () => {
+  wantMoving = false;
+  walkEnded = true;
+  pad.send('stop');
+  setLocalState('stopped');
+});
+// Leaving the page: try to stop the belt (best effort; the pad's own timeout is the backstop).
+window.addEventListener('pagehide', () => pad.stopNow());
 $('copy').addEventListener('click', async () => {
   const text = [`variant: ${pad.variant ?? '-'}`, `ua: ${navigator.userAgent}`, ...logLines].join('\n');
   try {
