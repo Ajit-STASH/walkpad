@@ -6,11 +6,21 @@ import {
 const TICK_MS = 300;
 const STOP_RETRIES = 15; // ~4.5 s of repeated Stop until the pad reports stopped
 const NAME_PREFIXES = ['PITPAT', 'PitPat', 'Pitpat', 'DeerRun', 'DEERRUN', 'Deerrun', 'Superun', 'SUPERUN'];
-const SERVICES = Object.values(VARIANTS).map((v) => v.service);
-// iOS hides 0x1801, so on iPhone only the 0x1910 path can work. Best effort either way.
-const UNLOCK_PATHS = [[0x1801, 0x2b2a], [0x1910, 0x2b11]];
+// Full 128-bit strings: some browsers (Bluefy) mishandle 16-bit numeric UUIDs.
+export const uuid = (n) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
+const SERVICES = Object.values(VARIANTS).map((v) => uuid(v.service));
+// iOS hides the Generic Attribute service (0x1801), so only the 0x1910 unlock path is tried. Best effort.
+const UNLOCK_PATHS = [[0x1910, 0x2b11]];
 // Higher wins when two commands are queued between ticks.
 const PRIORITY = { set: 1, start: 2, pause: 3, stop: 4 };
+
+/** Readable text for anything a browser throws (Bluefy sometimes rejects with a bare number). */
+export function describeError(err) {
+  if (err === null || err === undefined) return String(err);
+  if (typeof err !== 'object') return `${typeof err} ${String(err)}`;
+  const parts = [err.name, err.code !== undefined ? `code=${err.code}` : '', err.message].filter(Boolean);
+  return parts.length ? parts.join(' ') : JSON.stringify(err);
+}
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -42,7 +52,7 @@ export class Pad extends EventTarget {
   _log(msg) { this._emit('log', msg); }
 
   async connect(acceptAll = false) {
-    const optionalServices = [...SERVICES, 0x1801, 0x1910];
+    const optionalServices = [...SERVICES, uuid(0x1910)];
     const opts = acceptAll
       ? { acceptAllDevices: true, optionalServices }
       : {
@@ -52,26 +62,31 @@ export class Pad extends EventTarget {
         ],
         optionalServices,
       };
+    this._log(`Requesting device (${acceptAll ? 'all devices' : 'walking pads'})`);
     this.device = await navigator.bluetooth.requestDevice(opts);
-    this._log(`Selected "${this.device.name ?? 'unnamed'}"`);
+    this._log(`Selected "${this.device.name ?? 'unnamed'}" id=${this.device.id ?? '?'}`);
     try {
+      this._log('Connecting GATT');
       const server = await this.device.gatt.connect();
+      this._log('GATT connected; looking for pad service');
       let service = null;
       for (const [key, v] of Object.entries(VARIANTS)) {
         try {
-          service = await server.getPrimaryService(v.service);
+          service = await server.getPrimaryService(uuid(v.service));
           this.variant = key;
           break;
-        } catch { /* try next */ }
+        } catch (e) { this._log(`No service ${key}: ${describeError(e)}`); }
       }
       if (!service) throw new Error('This device does not look like a PitPat-family walking pad.');
       const v = VARIANTS[this.variant];
       this._log(`Protocol variant: ${this.variant}`);
 
-      this._write = await service.getCharacteristic(v.write);
-      this._notify = await service.getCharacteristic(v.notify);
+      this._write = await service.getCharacteristic(uuid(v.write));
+      this._notify = await service.getCharacteristic(uuid(v.notify));
+      this._log(`Write props: ${JSON.stringify(this._write.properties ?? {})}`);
       this._notify.addEventListener('characteristicvaluechanged', this._onNotify);
       await this._notify.startNotifications();
+      this._log('Notifications on');
 
       if (this.variant === 'fba0') await this._pitpatInit(server);
 
@@ -80,7 +95,7 @@ export class Pad extends EventTarget {
       this._timer = setInterval(() => this._tick(), TICK_MS);
     } catch (err) {
       // Never leave a half-open link: the pad accepts one connection and would be blocked.
-      this._log(`Setup failed: ${err.message}`);
+      this._log(`Setup failed: ${describeError(err)}`);
       this._detachListeners();
       if (this.device.gatt.connected) this.device.gatt.disconnect();
       this.variant = null;
@@ -92,7 +107,7 @@ export class Pad extends EventTarget {
     await this._raw(HEARTBEAT);
     for (const [s, c] of UNLOCK_PATHS) {
       try {
-        const ch = await (await server.getPrimaryService(s)).getCharacteristic(c);
+        const ch = await (await server.getPrimaryService(uuid(s))).getCharacteristic(uuid(c));
         await this._writeTo(ch, PITPAT_UNLOCK);
         this._log('Unlock sent');
         break;

@@ -1,4 +1,4 @@
-import { Pad } from './ble.js';
+import { Pad, describeError } from './ble.js';
 import { clampSpeed, MIN_KMH } from './protocol.js';
 
 const $ = (id) => document.getElementById(id);
@@ -128,7 +128,7 @@ async function connect(acceptAll) {
   } catch (err) {
     const cancelled = err?.name === 'NotFoundError';
     setStatus(cancelled ? 'Not connected' : 'Could not connect', cancelled ? '' : 'bad');
-    log(`Connect failed: ${err?.name ?? ''} ${err?.message ?? err}`);
+    log(`Connect failed: ${describeError(err)}`);
   } finally {
     connecting = false;
   }
