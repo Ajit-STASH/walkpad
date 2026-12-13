@@ -66,8 +66,8 @@ export function parseStatus(bytes) {
   let p = bytes;
   if (p[0] === 0x4d && p.length > 4) p = p.subarray(4);
   if (p.length < 31) return null;
-  // Status frames start 0x6A (KeiranY/QZ) or 0x68 (azmke sample); 0x6B is the speaker family.
-  if (p[0] !== 0x6a && p[0] !== 0x68) return null;
+  // Status frames: 0x67 (DeerRun Q2, seen live), 0x68 (azmke sample), 0x6A (KeiranY/QZ). 0x6B is the speaker family.
+  if (p[0] < 0x67 || p[0] > 0x6a) return null;
   const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
   const out = {};
   const speed = dv.getUint16(3) / 1000;

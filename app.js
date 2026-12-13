@@ -1,8 +1,8 @@
-import { Pad, describeError } from './ble.js?v=0.1.1';
-import { clampSpeed, MIN_KMH } from './protocol.js?v=0.1.1';
+import { Pad, describeError } from './ble.js?v=0.1.2';
+import { clampSpeed, MIN_KMH } from './protocol.js?v=0.1.2';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const STORE_KEY = 'walkpad.lastSpeed';
 const LOG_MAX = 200;
 
@@ -20,6 +20,7 @@ let clock = null;
 let wantMoving = false; // what the user asked for; decides whether speed taps are sent
 let walkEnded = true;   // next Start begins a fresh walk
 let connecting = false;
+let speedSyncPending = false; // the Q2 starts at 1.0 km/h whatever Start asks for; resend once running
 
 const controls = [$('slower'), $('faster'), $('start'), $('pause'), $('stop'),
   ...document.querySelectorAll('.presets button')];
@@ -100,6 +101,13 @@ pad.addEventListener('status', (e) => {
     $('distance').textContent = s.distanceKm.toFixed(2);
   }
   if (s.steps !== undefined && s.steps > 0) $('steps').textContent = String(s.steps);
+  if (s.state === 'running' && speedSyncPending && wantMoving) {
+    speedSyncPending = false;
+    if (s.speed === undefined || Math.abs(s.speed - target) > 0.05) {
+      log(`Pad running at ${s.speed ?? '?'} km/h; sending target ${target.toFixed(1)}`);
+      pad.send('set', target);
+    }
+  }
   if (s.state && s.state !== state) {
     state = s.state;
     setStatus(`Connected · ${state}`, 'ok');
@@ -159,6 +167,7 @@ $('start').addEventListener('click', () => {
   if (walkEnded) resetWalk();
   walkEnded = false;
   wantMoving = true;
+  speedSyncPending = true;
   pad.send('start', target || MIN_KMH);
   lastSpeed = target;
   setLocalState('running');

@@ -116,3 +116,17 @@ test('parseStatus ignores long packets that are not status frames', () => {
   p[0] = 0x68; // seen in azmke's sample frame
   assert.equal(parseStatus(p).speed, 3);
 });
+
+// Real frames from a DeerRun Q2 ("Mindtree-HID", fba0 variant), 2026-12-13.
+const hex = (s) => Uint8Array.from(s.trim().split(/\s+/), (h) => parseInt(h, 16));
+const Q2_RUNNING = hex('67 3C 00 03 E8 03 E8 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 1B 58 73 25 08 17 70 00 05 05 01 00 00 00 00 00 00 00 0A 02 03 00 00 00 00 05 00 00 00 00 00 00 00 00 00 00 4B 43');
+const Q2_PAUSED = hex('67 3C 00 00 00 03 E8 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 1F 33 73 25 10 17 70 00 05 05 00 00 00 00 00 00 00 00 00 FF D6 00 00 00 00 05 00 00 00 00 00 00 00 00 00 00 F4 43');
+const Q2_STARTING = hex('67 3C 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 73 25 18 17 70 00 05 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 05 00 00 00 00 00 00 00 00 00 00 10 43');
+
+test('parseStatus reads real DeerRun Q2 frames', () => {
+  assert.deepEqual(parseStatus(Q2_RUNNING), { speed: 1, distanceKm: 0.002, steps: 0, durationS: 7, state: 'running' });
+  assert.equal(parseStatus(Q2_PAUSED).state, 'paused');
+  assert.equal(parseStatus(Q2_PAUSED).speed, 0);
+  assert.equal(parseStatus(Q2_PAUSED).durationS, 7);
+  assert.equal(parseStatus(Q2_STARTING).state, 'starting');
+});

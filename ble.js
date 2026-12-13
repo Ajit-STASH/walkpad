@@ -1,11 +1,12 @@
 // Web Bluetooth connection to a PitPat-family pad. Emits: status, packet, disconnected, log.
 import {
   VARIANTS, HEARTBEAT, PITPAT_UNLOCK, PITPAT_INIT2, buildCommand, wrap, parseStatus, toHex,
-} from './protocol.js?v=0.1.1';
+} from './protocol.js?v=0.1.2';
 
 const TICK_MS = 300;
 const STOP_RETRIES = 15; // ~4.5 s of repeated Stop until the pad reports stopped
-const NAME_PREFIXES = ['PITPAT', 'PitPat', 'Pitpat', 'DeerRun', 'DEERRUN', 'Deerrun', 'Superun', 'SUPERUN'];
+// 'Mindtree' is what a DeerRun Q2 advertises (seen live 2026-12-13).
+const NAME_PREFIXES = ['Mindtree', 'PITPAT', 'PitPat', 'Pitpat', 'DeerRun', 'DEERRUN', 'Deerrun', 'Superun', 'SUPERUN'];
 // Full 128-bit strings: some browsers (Bluefy) mishandle 16-bit numeric UUIDs.
 export const uuid = (n) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
 const SERVICES = Object.values(VARIANTS).map((v) => uuid(v.service));
