@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#111214">
+  <title>Walkpad · Apple Health set-up</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
+</head>
+<body>
+  <main class="guide">
+    <header>
+      <h1>Apple Health set-up</h1>
+      <a href="./">Back to Walkpad</a>
+    </header>
+
+    <p>Web pages can't write to Apple Health, but the Shortcuts app on your iPhone can. You build one small shortcut
+      once. After each walk, <strong>Save to Apple Health</strong> hands it the walk's time and distance, and the
+      shortcut logs a Walking workout. Nothing leaves your phone.</p>
+
+    <h2>Wear an Apple Watch?</h2>
+    <p>Start <strong>Indoor Walk</strong> on the Watch as you step on. That records steps, heart rate and the workout by
+      itself. On that phone, turn off <em>Offer “Save to Apple Health”</em> under Settings &amp; diagnostics, so the
+      walk isn't logged twice.</p>
+
+    <h2>Build the shortcut (once, about 3 minutes)</h2>
+    <ol>
+      <li>Open <strong>Shortcuts</strong>, tap <strong>+</strong>, and rename the shortcut to exactly
+        <code>Walkpad to Health</code> (capital W and H, spaces included).</li>
+      <li>Add <strong>Get Dictionary from Input</strong>. Its input should be <em>Shortcut Input</em>.</li>
+      <li>Add <strong>Get Dictionary Value</strong>: get the value for key <code>start</code> in <em>Dictionary</em>.</li>
+      <li>Add <strong>Get Dates from Input</strong> with that <em>Dictionary Value</em>. This is the start time.</li>
+      <li>Add <strong>Get Dictionary Value</strong> for key <code>minutes</code>, and another for key <code>km</code>
+        (both from the same <em>Dictionary</em>).</li>
+      <li>Add <strong>Log Workout</strong>. Set the type to <strong>Walking</strong>, the start date to the
+        <em>Dates</em> from step 4, the duration to the <code>minutes</code> value (unit: minutes) and the distance to
+        the <code>km</code> value (unit: km). Leave calories empty or 0: your ring or watch already records energy.</li>
+      <li>Run the shortcut once from Walkpad's Save button. iOS asks to let Shortcuts write to Health. Allow
+        <strong>Workouts</strong> and <strong>Walking + Running Distance</strong>.</li>
+    </ol>
+
+    <h2>Check it worked</h2>
+    <p>Open Health → Browse → Activity → Workouts. The walk should be there with its time and distance. If the duration
+      shows 0, or the shortcut stops with an error, open the shortcut and check each field in Log Workout is set to the
+      value named above.</p>
+
+    <h2>What gets sent</h2>
+    <p>Only the walk's start and end time, minutes and kilometres, passed straight from Walkpad to the Shortcuts app on
+      the same phone. Steps aren't sent, because the pad doesn't count them. Your ring or watch already adds steps to
+      Health.</p>
+  </main>
+</body>
+</html>

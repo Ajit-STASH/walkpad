@@ -16,11 +16,21 @@ Turn the pad on first, and close the PitPat app if it is open: a pad accepts onl
 If the pad isn't listed, open **Diagnostics → Connect (show all devices)**. If it connects but doesn't respond,
 tap **Copy log** in Diagnostics and send the text to whoever looks after this page.
 
+## Apple Health
+
+- **With an Apple Watch:** start *Indoor Walk* on the Watch. Turn off *Offer “Save to Apple Health”* in
+  Settings & diagnostics on that phone so the walk isn't logged twice.
+- **Without one:** build the one-time shortcut in the [set-up guide](https://ajit-stash.github.io/walkpad/health.html).
+  After each walk of a minute or more, **Save to Apple Health** opens it with the walk's start, end, minutes and km,
+  and it logs a Walking workout. Steps and energy are left to your ring or watch.
+
 ## Privacy
 
 - One static page. No server, no account, no analytics, no cookies, no third-party scripts or fonts.
 - A Content-Security-Policy blocks all network requests (`connect-src 'none'`).
-- The only thing stored is your last speed, in this browser (`walkpad.lastSpeed`).
+- Stored in this browser only: your last speed (`walkpad.lastSpeed`) and whether to offer Save to Apple Health
+  (`walkpad.healthPrompt`).
+- Save to Apple Health opens the Shortcuts app on the same phone (`shortcuts://`); nothing goes over the network.
 
 ## Safety
 
@@ -36,7 +46,8 @@ npm test                      # protocol unit tests (Node 22, no dependencies)
 python3 -m http.server 8810   # Web Bluetooth works on localhost without HTTPS
 ```
 
-Files: `protocol.js` (pure byte building/parsing), `ble.js` (Web Bluetooth), `app.js` (UI), `index.html`, `style.css`.
+Files: `protocol.js` (pure byte building/parsing), `health.js` (Shortcuts hand-off), `ble.js` (Web Bluetooth), `app.js` (UI),
+`index.html`, `health.html` (set-up guide), `style.css`.
 
 ## Credits
 
@@ -52,5 +63,5 @@ Walkpad's code is written fresh, not copied. It is not affiliated with DeerRun o
 
 MIT
 
-**Releasing:** bump the `?v=` number in `index.html`, `app.js` and `ble.js` together (GitHub Pages lets browsers
+**Releasing:** bump the `?v=` number in `index.html`, `health.html`, `app.js` and `ble.js` together (GitHub Pages lets browsers
 cache files for 10 minutes; the version in the URL makes phones fetch the new code at once).

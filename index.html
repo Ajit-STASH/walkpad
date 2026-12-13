@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#111214">
   <title>Walkpad</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=0.1.2">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
 </head>
 <body>
   <main>
@@ -53,8 +53,19 @@
       <div><output id="steps">–</output><span>steps</span></div>
     </section>
 
+    <section id="health" class="health" hidden aria-label="Save walk">
+      <p>Walk finished: <strong id="health-summary"></strong></p>
+      <a id="health-save" class="health-save" href="#">Save to Apple Health</a>
+      <p class="health-links">
+        <a href="health.html">How to set this up</a>
+        <button id="health-dismiss" type="button">Not now</button>
+      </p>
+    </section>
+
     <details class="diag">
-      <summary>Diagnostics</summary>
+      <summary>Settings &amp; diagnostics</summary>
+      <p><label class="toggle"><input type="checkbox" id="health-toggle"> Offer “Save to Apple Health” after each walk</label></p>
+      <p class="hint">Turn this off on a phone whose Apple Watch already records the walk. <a href="health.html">Set-up guide</a></p>
       <p>Version <span id="version">–</span> · Variant: <span id="variant">–</span></p>
       <p class="diag-actions">
         <button id="copy" type="button">Copy log</button>
@@ -67,6 +78,6 @@
       No account, no tracking. Nothing leaves this phone except commands to your pad.
     </footer>
   </main>
-  <script type="module" src="app.js?v=0.1.2"></script>
+  <script type="module" src="app.js?v=0.2.0"></script>
 </body>
 </html>

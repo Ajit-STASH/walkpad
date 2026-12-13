@@ -1,9 +1,11 @@
-import { Pad, describeError } from './ble.js?v=0.1.2';
-import { clampSpeed, MIN_KMH } from './protocol.js?v=0.1.2';
+import { Pad, describeError } from './ble.js?v=0.2.0';
+import { clampSpeed, MIN_KMH } from './protocol.js?v=0.2.0';
+import { shortcutUrl, worthSaving } from './health.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '0.1.2';
+const VERSION = '0.2.0';
 const STORE_KEY = 'walkpad.lastSpeed';
+const HEALTH_KEY = 'walkpad.healthPrompt'; // '0' hides the Save to Apple Health offer on this phone
 const LOG_MAX = 200;
 
 const pad = new Pad();
@@ -21,6 +23,10 @@ let wantMoving = false; // what the user asked for; decides whether speed taps a
 let walkEnded = true;   // next Start begins a fresh walk
 let connecting = false;
 let speedSyncPending = false; // the Q2 starts at 1.0 km/h whatever Start asks for; resend once running
+let walkStart = null;     // Date of the Start that began this walk
+let padMaxDuration = 0;   // pad counters may reset at stop, so keep the highest seen
+let padMaxKm = 0;
+let padSawRunning = false; // only a pad that was running can "stop by itself"
 
 const controls = [$('slower'), $('faster'), $('start'), $('pause'), $('stop'),
   ...document.querySelectorAll('.presets button')];
@@ -88,19 +94,31 @@ pad.addEventListener('packet', (e) => log(`${e.detail.dir === 'in' ? '←' : '�
 
 pad.addEventListener('status', (e) => {
   const s = e.detail;
+  if (!walkEnded && s.state === 'running') padSawRunning = true;
+  // Until the pad runs in this walk, its counters may still be the previous walk's totals.
+  const fresh = walkEnded || padSawRunning;
   if (s.speed !== undefined) {
     lastSpeed = s.speed;
     $('speed').textContent = s.speed.toFixed(1);
   }
-  if (s.durationS !== undefined && s.durationS > 0) {
+  if (fresh && s.durationS !== undefined && s.durationS > 0) {
     padReportsTime = true;
     $('time').textContent = fmtTime(s.durationS);
   }
-  if (s.distanceKm !== undefined && s.distanceKm > 0) {
+  if (fresh && s.distanceKm !== undefined && s.distanceKm > 0) {
     padReportsDistance = true;
     $('distance').textContent = s.distanceKm.toFixed(2);
   }
   if (s.steps !== undefined && s.steps > 0) $('steps').textContent = String(s.steps);
+  if (!walkEnded) {
+    if (padSawRunning && s.durationS > padMaxDuration) padMaxDuration = s.durationS;
+    if (padSawRunning && s.distanceKm > padMaxKm) padMaxKm = s.distanceKm;
+    if (s.state === 'stopped' && padSawRunning) {
+      log('Pad stopped by itself');
+      wantMoving = false;
+      endWalk();
+    }
+  }
   if (s.state === 'running' && speedSyncPending && wantMoving) {
     speedSyncPending = false;
     if (s.speed === undefined || Math.abs(s.speed - target) > 0.05) {
@@ -117,7 +135,7 @@ pad.addEventListener('status', (e) => {
 pad.addEventListener('disconnected', (e) => {
   stopClock();
   wantMoving = false;
-  walkEnded = true;
+  if (!walkEnded) endWalk();
   state = 'stopped';
   setConnectedUI(false);
   setStatus(e.detail || 'Disconnected', 'bad');
@@ -145,6 +163,9 @@ async function connect(acceptAll) {
 
 function resetWalk() {
   localSeconds = 0; localKm = 0;
+  walkStart = new Date();
+  padMaxDuration = 0; padMaxKm = 0; padSawRunning = false;
+  $('health').hidden = true;
   padReportsTime = false; padReportsDistance = false;
   $('time').textContent = '0:00';
   $('distance').textContent = '0.00';
@@ -175,10 +196,34 @@ $('start').addEventListener('click', () => {
 $('pause').addEventListener('click', () => { wantMoving = false; pad.send('pause'); setLocalState('paused'); });
 $('stop').addEventListener('click', () => {
   wantMoving = false;
-  walkEnded = true;
+  if (!walkEnded) endWalk();
   pad.send('stop');
   setLocalState('stopped');
 });
+function healthOn() { return localStorage.getItem(HEALTH_KEY) !== '0'; }
+
+/** Close the current walk and, if wanted, offer to save it to Apple Health. */
+function endWalk() {
+  walkEnded = true;
+  const durationS = padReportsTime ? padMaxDuration : Math.floor(localSeconds);
+  const distanceKm = padReportsDistance ? padMaxKm : localKm;
+  log(`Walk ended: ${durationS} s, ${distanceKm.toFixed(3)} km`);
+  if (!healthOn() || !walkStart || !worthSaving(durationS)) return;
+  $('health-summary').textContent = `${fmtTime(durationS)} · ${distanceKm.toFixed(2)} km`;
+  $('health-save').href = shortcutUrl({ start: walkStart, end: new Date(), durationS, distanceKm });
+  $('health').hidden = false;
+}
+$('health-save').addEventListener('click', () => {
+  // Let the link open Shortcuts, then hide the offer so the walk is not saved twice.
+  setTimeout(() => { $('health').hidden = true; }, 500);
+});
+$('health-dismiss').addEventListener('click', () => { $('health').hidden = true; });
+$('health-toggle').checked = healthOn();
+$('health-toggle').addEventListener('change', (e) => {
+  localStorage.setItem(HEALTH_KEY, e.target.checked ? '1' : '0');
+  if (!e.target.checked) $('health').hidden = true;
+});
+
 // Leaving the page: try to stop the belt (best effort; the pad's own timeout is the backstop).
 window.addEventListener('pagehide', () => pad.stopNow());
 $('copy').addEventListener('click', async () => {

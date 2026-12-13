@@ -1,7 +1,7 @@
 // Web Bluetooth connection to a PitPat-family pad. Emits: status, packet, disconnected, log.
 import {
   VARIANTS, HEARTBEAT, PITPAT_UNLOCK, PITPAT_INIT2, buildCommand, wrap, parseStatus, toHex,
-} from './protocol.js?v=0.1.2';
+} from './protocol.js?v=0.2.0';
 
 const TICK_MS = 300;
 const STOP_RETRIES = 15; // ~4.5 s of repeated Stop until the pad reports stopped
