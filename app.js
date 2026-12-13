@@ -1,7 +1,8 @@
-import { Pad, describeError } from './ble.js';
-import { clampSpeed, MIN_KMH } from './protocol.js';
+import { Pad, describeError } from './ble.js?v=0.1.1';
+import { clampSpeed, MIN_KMH } from './protocol.js?v=0.1.1';
 
 const $ = (id) => document.getElementById(id);
+const VERSION = '0.1.1';
 const STORE_KEY = 'walkpad.lastSpeed';
 const LOG_MAX = 200;
 
@@ -172,7 +173,7 @@ $('stop').addEventListener('click', () => {
 // Leaving the page: try to stop the belt (best effort; the pad's own timeout is the backstop).
 window.addEventListener('pagehide', () => pad.stopNow());
 $('copy').addEventListener('click', async () => {
-  const text = [`variant: ${pad.variant ?? '-'}`, `ua: ${navigator.userAgent}`, ...logLines].join('\n');
+  const text = [`walkpad: ${VERSION}`, `variant: ${pad.variant ?? '-'}`, `ua: ${navigator.userAgent}`, ...logLines].join('\n');
   try {
     await navigator.clipboard.writeText(text);
     $('copy').textContent = 'Copied';
@@ -188,4 +189,5 @@ if (!navigator.bluetooth) {
   $('connect-all').disabled = true;
 }
 $('speed').textContent = '0.0';
+$('version').textContent = VERSION;
 renderTarget();

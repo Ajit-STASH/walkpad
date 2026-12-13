@@ -51,3 +51,6 @@ Walkpad's code is written fresh, not copied. It is not affiliated with DeerRun o
 ## Licence
 
 MIT
+
+**Releasing:** bump the `?v=` number in `index.html`, `app.js` and `ble.js` together (GitHub Pages lets browsers
+cache files for 10 minutes; the version in the URL makes phones fetch the new code at once).
