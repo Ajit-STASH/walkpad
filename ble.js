@@ -17,6 +17,7 @@ export class Pad extends EventTarget {
     this._write = null;
     this._counter = 0;
     this._queued = null;
+    this._queuedCmd = null;
     this._busy = false;
     this._timer = null;
     this._onDisconnect = () => this._teardown('Pad disconnected');
@@ -107,6 +108,7 @@ export class Pad extends EventTarget {
     this._busy = true;
     const payload = this._queued ?? HEARTBEAT;
     this._queued = null;
+    this._queuedCmd = null;
     try {
       await this._raw(payload);
     } catch (err) {
@@ -119,6 +121,9 @@ export class Pad extends EventTarget {
   /** Queue a command; the latest one wins and goes out on the next tick. */
   send(cmd, kmh) {
     if (!this.connected) return;
+    // A speed change must not swallow a Start that has not gone out yet: fold it into the Start.
+    if (cmd === 'set' && this._queuedCmd === 'start') cmd = 'start';
+    this._queuedCmd = cmd;
     this._queued = buildCommand({ cmd, kmh });
   }
 
@@ -133,6 +138,7 @@ export class Pad extends EventTarget {
     const was = this.connected;
     this.connected = false;
     this._queued = null;
+    this._queuedCmd = null;
     this._busy = false;
     if (was || msg) this._emit('disconnected', msg);
   }

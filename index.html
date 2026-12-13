@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#111214">
+  <title>Walkpad</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Walkpad</h1>
+      <p id="status" class="status" role="status" aria-live="polite">Not connected</p>
+    </header>
+
+    <p id="unsupported" class="note" hidden>
+      This browser can't talk to Bluetooth devices. On iPhone, open this page in the free
+      <strong>Bluefy</strong> browser. On a Mac or Android phone, use Chrome.
+    </p>
+
+    <button id="connect" class="connect">Connect to walking pad</button>
+
+    <section class="speed" aria-label="Speed">
+      <button id="slower" class="round" aria-label="Slower" disabled>−</button>
+      <div class="readout">
+        <output id="speed">0.0</output>
+        <span class="unit">km/h</span>
+        <span id="target" class="target"></span>
+      </div>
+      <button id="faster" class="round" aria-label="Faster" disabled>+</button>
+    </section>
+
+    <section class="presets" aria-label="Speed presets">
+      <button data-kmh="2" disabled>2</button>
+      <button data-kmh="3" disabled>3</button>
+      <button data-kmh="4" disabled>4</button>
+      <button data-kmh="5" disabled>5</button>
+    </section>
+
+    <section class="controls">
+      <button id="start" class="go" disabled>Start</button>
+      <button id="pause" disabled>Pause</button>
+      <button id="stop" class="halt" disabled>Stop</button>
+    </section>
+
+    <section class="stats" aria-label="This walk">
+      <div><output id="time">0:00</output><span>time</span></div>
+      <div><output id="distance">0.00</output><span>km</span></div>
+      <div><output id="steps">–</output><span>steps</span></div>
+    </section>
+
+    <details class="diag">
+      <summary>Diagnostics</summary>
+      <p>Variant: <span id="variant">–</span></p>
+      <p class="diag-actions">
+        <button id="copy" type="button">Copy log</button>
+        <button id="connect-all" type="button">Connect (show all devices)</button>
+      </p>
+      <pre id="log"></pre>
+    </details>
+
+    <footer>
+      No account, no tracking. Nothing leaves this phone except commands to your pad.
+    </footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

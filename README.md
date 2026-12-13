@@ -1,0 +1,49 @@
+# Walkpad
+
+A private web remote for PitPat-family walking pads (DeerRun, Superun, PitPat). Start, pause, stop and set the
+speed from your phone over Bluetooth, with no app account and no sign-in.
+
+## Use it
+
+- **iPhone:** install the free **Bluefy** browser from the App Store, open the Walkpad link in it, tap
+  **Connect to walking pad**, and pick your pad. (Safari and Chrome on iPhone cannot use Bluetooth devices.)
+- **Mac / Android:** open the link in Chrome.
+
+Turn the pad on first, and close the PitPat app if it is open: a pad accepts only one connection at a time.
+
+If the pad isn't listed, open **Diagnostics → Connect (show all devices)**. If it connects but doesn't respond,
+tap **Copy log** in Diagnostics and send the text to whoever looks after this page.
+
+## Privacy
+
+- One static page. No server, no account, no analytics, no cookies, no third-party scripts or fonts.
+- A Content-Security-Policy blocks all network requests (`connect-src 'none'`).
+- The only thing stored is your last speed, in this browser (`walkpad.lastSpeed`).
+
+## Safety
+
+The pad stops by itself if it stops hearing from the page (closing the app, phone locking, walking out of range).
+Keep the pad's own stop/safety key in reach as you would with the remote.
+
+## Develop
+
+```bash
+npm test                      # protocol unit tests (Node 22, no dependencies)
+python3 -m http.server 8810   # Web Bluetooth works on localhost without HTTPS
+```
+
+Files: `protocol.js` (pure byte building/parsing), `ble.js` (Web Bluetooth), `app.js` (UI), `index.html`, `style.css`.
+
+## Credits
+
+Protocol worked out by others. Thank you to:
+
+- [cagnulein/qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift): `deerruntreadmill.cpp`
+- [KeiranY/PitPat-WebBT](https://github.com/KeiranY/PitPat-WebBT) (Unlicense)
+- [azmke/pitpat-treadmill-control](https://github.com/azmke/pitpat-treadmill-control) (MIT)
+
+Walkpad's code is written fresh, not copied. It is not affiliated with DeerRun or PitPat.
+
+## Licence
+
+MIT
